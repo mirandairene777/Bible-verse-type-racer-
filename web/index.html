@@ -1,0 +1,774 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RetroVision Bible TypeRacer</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: Georgia, serif;
+            background: #FFFFFF;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .tv-wrapper {
+            position: relative;
+            max-width: 1000px;
+            width: 100%;
+        }
+
+        .tv-body {
+            position: relative;
+            background: linear-gradient(135deg, #8B4513 0%, #654321 50%, #4A3019 100%);
+            border-radius: 24px;
+            padding: 48px;
+            box-shadow: 0 30px 80px rgba(0,0,0,0.9), inset 0 2px 4px rgba(139, 69, 19, 0.5);
+            border: 8px solid #654321;
+            display: flex;
+            gap: 32px;
+            align-items: flex-start;
+        }
+
+        .wood-texture {
+            position: absolute;
+            inset: 0;
+            opacity: 0.3;
+            pointer-events: none;
+            border-radius: 24px;
+            background-image: repeating-linear-gradient(90deg, transparent, transparent 2px, rgba(101, 67, 33, 0.3) 2px, rgba(101, 67, 33, 0.3) 4px);
+        }
+
+        .brand-badge {
+            position: absolute;
+            top: 24px;
+            right: 48px;
+            padding: 4px 16px;
+            background: linear-gradient(to right, #CD853F, #FFD700);
+            border-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.5);
+            font-weight: bold;
+            font-size: 12px;
+            color: #3d2817;
+            z-index: 10;
+        }
+
+        .screen-section {
+            flex: 0 1 auto;
+            background: linear-gradient(to bottom, #2a2a2a, #1a1a1a);
+            border-radius: 48px;
+            padding: 24px;
+            box-shadow: inset 0 8px 24px rgba(0,0,0,0.9), 0 4px 12px rgba(0,0,0,0.6);
+        }
+
+        .crt-screen {
+            position: relative;
+            background: linear-gradient(135deg, #F5E6D3 0%, #E8D4C0 100%);
+            border-radius: 32px;
+            padding: 32px;
+            overflow: hidden;
+            aspect-ratio: 4/3;
+            box-shadow: inset 0 0 100px rgba(0,0,0,0.15);
+        }
+
+        .scanlines {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: repeating-linear-gradient(0deg, rgba(0,0,0,0.08) 0px, rgba(0,0,0,0.08) 1px, transparent 1px, transparent 3px);
+            z-index: 40;
+            border-radius: 32px;
+        }
+
+        .vignette {
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(ellipse at center, transparent 0%, rgba(0,0,0,0.3) 100%);
+            pointer-events: none;
+            z-index: 30;
+            border-radius: 32px;
+        }
+
+        .screen-content {
+            position: relative;
+            z-index: 0;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .content-box {
+            width: 100%;
+            max-width: 800px;
+        }
+
+        .hidden { display: none !important; }
+        .active { display: block !important; }
+
+        .screen-state { display: none; }
+        .screen-state.active { display: block; }
+
+        /* READY STATE */
+        .ready-state {
+            text-align: center;
+            space-y: 24px;
+        }
+
+        .ready-state > * + * { margin-top: 24px; }
+
+        .title {
+            font-size: 56px;
+            color: #8B4513;
+            margin-bottom: 8px;
+            text-shadow: 3px 3px 0px rgba(205, 133, 63, 0.3);
+        }
+
+        .subtitle {
+            font-size: 18px;
+            color: #A0522D;
+            font-style: italic;
+        }
+
+        .verse-box {
+            background: linear-gradient(to bottom-right, #E0F2F1, #B2DFDB);
+            border-radius: 8px;
+            padding: 24px;
+            box-shadow: 0 6px 12px rgba(139, 69, 19, 0.3);
+            border: 3px solid #5F9EA0;
+            margin: 24px 0;
+        }
+
+        .verse-ref {
+            color: #00695C;
+            font-weight: bold;
+            font-size: 20px;
+            margin-bottom: 12px;
+        }
+
+        .verse-text {
+            color: #2C5F7F;
+            font-size: 16px;
+            line-height: 1.6;
+        }
+
+        .instructions {
+            color: #8B4513;
+            font-size: 14px;
+            font-style: italic;
+        }
+
+        /* PLAYING STATE */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .stat-card {
+            background: linear-gradient(to bottom-right, #FDD7AD, #F5C89A);
+            border-radius: 8px;
+            padding: 12px;
+            text-align: center;
+            box-shadow: 0 3px 6px rgba(139, 69, 19, 0.3);
+            border: 2px solid #8B4513;
+        }
+
+        .stat-icon { font-size: 24px; margin-bottom: 4px; }
+
+        .stat-label {
+            font-size: 11px;
+            color: #8B4513;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #8B4513;
+        }
+
+        .progress-container {
+            background: #F5DEB3;
+            border-radius: 9999px;
+            padding: 4px;
+            margin: 12px 0;
+            box-shadow: inset 0 2px 4px rgba(139, 69, 19, 0.2);
+            border: 2px solid #8B4513;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 16px;
+            background: linear-gradient(to right, #4DB8E8, #45A8D8);
+            border-radius: 9999px;
+            width: 0%;
+            transition: width 0.2s;
+        }
+
+        .text-display {
+            background: white;
+            border-radius: 8px;
+            padding: 16px;
+            margin: 12px 0;
+            box-shadow: 0 4px 8px rgba(139, 69, 19, 0.3);
+            border: 2px solid #CD853F;
+            font-size: 16px;
+            line-height: 1.8;
+            min-height: 100px;
+            word-wrap: break-word;
+            color: #666;
+        }
+
+        .char-correct { color: #2C7A7B; font-weight: bold; }
+        .char-incorrect { color: #C53030; font-weight: bold; }
+        .char-current {
+            background: #F5DCCB;
+            padding: 0 2px;
+            color: #666;
+        }
+        .char-pending { color: #999; }
+
+        .input-wrapper {
+            background: linear-gradient(to bottom-right, #F5DEB3, #FFEFD5);
+            border-radius: 8px;
+            padding: 8px;
+            box-shadow: inset 0 2px 4px rgba(139, 69, 19, 0.2);
+            border: 2px solid #CD853F;
+            margin: 12px 0;
+        }
+
+        .game-input {
+            width: 100%;
+            padding: 12px;
+            background: white;
+            border: 2px solid #FFD700;
+            border-radius: 6px;
+            font-family: Georgia, serif;
+            font-size: 14px;
+            color: #333;
+        }
+
+        .game-input:focus {
+            outline: none;
+            border-color: #4DB8E8;
+            box-shadow: 0 0 8px rgba(77, 184, 232, 0.3);
+        }
+
+        /* FINISHED STATE */
+        .victory-box {
+            .victory-box {
+    width: 100%;
+    max-width: 800px;
+    margin: 0 auto;
+}
+            background: linear-gradient(to bottom-right, #FDD7AD, #F5C89A);
+            border-radius: 8px;
+            padding: 24px;
+            box-shadow: 0 8px 16px rgba(139, 69, 19, 0.3);
+            border: 3px solid #8B4513;
+            text-align: center;
+            margin-bottom: 16px;
+        }
+
+        .victory-emoji { font-size: 64px; margin-bottom: 12px; }
+
+        .victory-title {
+            font-size: 32px;
+            color: #8B4513;
+            margin-bottom: 8px;
+        }
+
+        .victory-subtitle {
+            color: #A0522D;
+            font-style: italic;
+            margin-bottom: 8px;
+        }
+
+        .victory-ref {
+            color: #00695C;
+            font-weight: bold;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .result-card {
+            background: linear-gradient(to bottom-right, #B2DFDB, #80CBC4);
+            border-radius: 8px;
+            padding: 16px;
+            text-align: center;
+            box-shadow: 0 4px 8px rgba(139, 69, 19, 0.3);
+            border: 2px solid #8B4513;
+        }
+
+        .result-icon { font-size: 28px; margin-bottom: 4px; }
+
+        .result-label {
+            font-size: 11px;
+            color: #8B4513;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        .result-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #8B4513;
+        }
+
+        /* CONTROL PANEL */
+        .control-panel {
+            width: 140px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            padding: 24px 0;
+            align-items: center;
+            text-align: center;
+        }
+
+        .control-section {
+            text-align: center;
+        }
+
+        .panel-label {
+            color: #FFD700;
+            font-size: 11px;
+            font-weight: bold;
+            margin-bottom: 12px;
+            letter-spacing: 2px;
+        }
+
+        .translation-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .btn {
+            padding: 8px 12px;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: Georgia, serif;
+            transition: all 0.1s;
+            font-size: 12px;
+        }
+
+        .btn-translation {
+            background: linear-gradient(to bottom, #4B5563, #323D4D);
+            color: #CCC;
+            box-shadow: 0 4px 0 #1F272F, 0 6px 12px rgba(0,0,0,0.4);
+        }
+
+        .btn-translation.active {
+            background: linear-gradient(to bottom, #FFD700, #DAA520);
+            color: #3d2817;
+            box-shadow: 0 4px 0 #8B6914, 0 6px 12px rgba(0,0,0,0.4);
+        }
+
+        .btn-translation:active { transform: translateY(2px); }
+
+        .antenna {
+            display: flex;
+            justify-content: center;
+            padding: 12px 0;
+        }
+
+        .antenna-rod {
+            width: 4px;
+            height: 72px;
+            background: linear-gradient(to top, #4A5563, #5A6573);
+            border-radius: 2px;
+        }
+
+        .speaker {
+            background: #1a1a1a;
+            border-radius: 6px;
+            padding: 6px;
+            margin: 8px 0;
+            box-shadow: inset 0 3px 12px rgba(0,0,0,0.9);
+        }
+
+        .speaker-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 2px;
+        }
+
+        .speaker-dot {
+            width: 3px;
+            height: 3px;
+            background: #3d3d3d;
+            border-radius: 50%;
+        }
+
+        .control-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .btn-start {
+            background: linear-gradient(to bottom, #22C55E, #16A34A);
+            color: white;
+            box-shadow: 0 4px 0 #15803D, 0 6px 12px rgba(0,0,0,0.4);
+        }
+
+        .btn-start:hover { background: linear-gradient(to bottom, #2DD471, #1FAB4A); }
+
+        .btn-reset {
+            background: linear-gradient(to bottom, #EF4444, #DC2626);
+            color: white;
+            box-shadow: 0 4px 0 #991B1B, 0 6px 12px rgba(0,0,0,0.4);
+        }
+
+        .btn-reset:hover { background: linear-gradient(to bottom, #F55A5A, #ED3333); }
+
+        .btn-again {
+            background: linear-gradient(to bottom, #14B8A6, #0D9488);
+            color: white;
+            box-shadow: 0 4px 0 #0F766E, 0 6px 12px rgba(0,0,0,0.4);
+        }
+
+        .btn-again:hover { background: linear-gradient(to bottom, #2AC9B8, #1BA098); }
+
+        .btn:active { transform: translateY(2px); }
+
+        .power-light {
+            display: flex;
+            justify-content: center;
+            padding: 12px 0;
+        }
+
+        .power-dot {
+            width: 9px;
+            height: 9px;
+            background: #EF4444;
+            border-radius: 50%;
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.9), inset 0 0 3px rgba(0,0,0,0.3);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 1; }
+        }
+
+        /* TV STAND */
+        .tv-stand {
+            display: flex;
+            justify-content: center;
+            gap: 256px;
+            margin-top: 16px;
+        }
+
+        .leg {
+            width: 80px;
+            height: 12px;
+            background: linear-gradient(to bottom, #654321, #4A3019);
+            border-radius: 0 0 8px 8px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.6);
+        }
+
+        @media (max-width: 1024px) {
+            body { padding: 10px; }
+            .tv-body { padding: 32px; gap: 16px; }
+            .control-panel { width: 140px; padding: 16px 4px; }
+            .stats-grid { grid-template-columns: repeat(3, 1fr); }
+            .results-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+    <div class="tv-wrapper">
+        <div class="tv-body">
+            <div class="wood-texture"></div>
+            <div class="brand-badge">RetroVision</div>
+
+            <div class="screen-section">
+                <div class="crt-screen">
+                    <div class="scanlines"></div>
+                    <div class="vignette"></div>
+
+                    <div class="screen-content">
+                        <div class="content-box screen-frame">
+                            <!-- READY -->
+                            <div class="screen-state ready-state active" id="readyState">
+                                <div class="title">Bible TypeRacer</div>
+                                <div class="subtitle">~ Est. 2026 ~</div>
+
+                                <div class="verse-box">
+                                    <div class="verse-ref">✝ <span id="readyRef">Joshua 1:9</span> (NLT) ✝</div>
+                                    <div class="verse-text" id="readyText">This is my command—be strong and courageous! Do not be afraid or discouraged. For the Lord your God is with you wherever you go.</div>
+                                </div>
+                            </div>
+
+                            <!-- PLAYING -->
+                            <div class="screen-state" id="playingState">
+                                <div class="stats-grid">
+                                    <div class="stat-card">
+                                        <div class="stat-icon">⚡</div>
+                                        <div class="stat-label">WPM</div>
+                                        <div class="stat-value" id="wpmDisplay">0</div>
+                                    </div>
+                                    <div class="stat-card">
+                                        <div class="stat-icon">🎯</div>
+                                        <div class="stat-label">Accuracy</div>
+                                        <div class="stat-value" id="accuracyDisplay">100%</div>
+                                    </div>
+                                    <div class="stat-card">
+                                        <div class="stat-icon">⏱️</div>
+                                        <div class="stat-label">Time</div>
+                                        <div class="stat-value" id="timeDisplay">0.0</div>
+                                    </div>
+                                </div>
+
+                                <div class="progress-container">
+                                    <div class="progress-bar" id="progressBar"></div>
+                                </div>
+
+                                <div class="text-display" id="verseDisplay"></div>
+
+                                <div class="input-wrapper">
+                                    <input type="text" class="game-input" id="gameInput" placeholder="Type here..." autocomplete="off" spellcheck="false">
+                                </div>
+                            </div>
+
+                            <!-- FINISHED -->
+                            <div class="screen-state" id="finishedState">
+                                <div class="victory-box">
+                                    <div class="victory-emoji">🙏</div>
+                                    <div class="victory-title">Hallelujah!</div>
+                                    <div class="victory-subtitle">You've memorized God's Word</div>
+                                    <div class="victory-ref">✝ <span id="finishRef"></span> ✝</div>
+                                </div>
+
+                                <div class="results-grid">
+                                    <div class="result-card">
+                                        <div class="result-icon">⚡</div>
+                                        <div class="result-label">WPM</div>
+                                        <div class="result-value" id="finalWpm">0</div>
+                                    </div>
+                                    <div class="result-card">
+                                        <div class="result-icon">🎯</div>
+                                        <div class="result-label">Accuracy</div>
+                                        <div class="result-value" id="finalAccuracy">100%</div>
+                                    </div>
+                                    <div class="result-card">
+                                        <div class="result-icon">⏱️</div>
+                                        <div class="result-label">Time</div>
+                                        <div class="result-value" id="finalTime">0.0s</div>
+                                    </div>
+                                    <div class="result-card">
+                                        <div class="result-icon">📝</div>
+                                        <div class="result-label">Errors</div>
+                                        <div class="result-value" id="finalErrors">0</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="control-panel">
+                <div>
+                    <div class="panel-label">TRANSLATION</div>
+                    <div class="translation-buttons">
+                        <button class="btn btn-translation active" onclick="setTranslation('nlt')">NLT</button>
+                        <button class="btn btn-translation" onclick="setTranslation('kjv')">KJV</button>
+                    </div>
+
+                    <div class="antenna">
+                        <div class="antenna-rod"></div>
+                    </div>
+                </div>
+
+                <div class="speaker">
+                    <div class="speaker-grid">
+                        <div class="speaker-dot"></div><div class="speaker-dot"></div><div class="speaker-dot"></div><div class="speaker-dot"></div><div class="speaker-dot"></div><div class="speaker-dot"></div>
+                        <div class="speaker-dot"></div><div class="speaker-dot"></div><div class="speaker-dot"></div><div class="speaker-dot"></div><div class="speaker-dot"></div><div class="speaker-dot"></div>
+                        <div class="speaker-dot"></div><div class="speaker-dot"></div><div class="speaker-dot"></div><div class="speaker-dot"></div><div class="speaker-dot"></div><div class="speaker-dot"></div>
+                        <div class="speaker-dot"></div><div class="speaker-dot"></div><div class="speaker-dot"></div><div class="speaker-dot"></div><div class="speaker-dot"></div><div class="speaker-dot"></div>
+                        <div class="speaker-dot"></div><div class="speaker-dot"></div><div class="speaker-dot"></div><div class="speaker-dot"></div><div class="speaker-dot"></div><div class="speaker-dot"></div>
+                        <div class="speaker-dot"></div><div class="speaker-dot"></div><div class="speaker-dot"></div><div class="speaker-dot"></div><div class="speaker-dot"></div><div class="speaker-dot"></div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="panel-label">CONTROLS</div>
+                    <div class="control-buttons">
+                        <button class="btn btn-start" id="startBtn" onclick="startGame()">START</button>
+                        <button class="btn btn-reset" id="resetBtn" onclick="resetGame()" style="display:none;">RESET</button>
+                        <button class="btn btn-again" id="againBtn" onclick="resetGame()" style="display:none;">AGAIN</button>
+                    </div>
+
+                    <div class="power-light">
+                        <div class="power-dot"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tv-stand">
+            <div class="leg"></div>
+            <div class="leg"></div>
+        </div>
+    </div>
+
+    <script>
+        const bibleVerses = [
+            { reference: "John 3:16", nlt: "For this is how God loved the world: He gave his one and only Son, so that everyone who believes in him will not perish but have eternal life.", kjv: "For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life." },
+            { reference: "Philippians 4:13", nlt: "For I can do everything through Christ, who gives me strength.", kjv: "I can do all things through Christ which strengtheneth me." },
+            { reference: "Jeremiah 29:11", nlt: "For I know the plans I have for you, says the Lord. They are plans for good and not for disaster, to give you a future and a hope.", kjv: "For I know the thoughts that I think toward you, saith the Lord, thoughts of peace, and not of evil, to give you an expected end." },
+            { reference: "Proverbs 3:5-6", nlt: "Trust in the Lord with all your heart; do not depend on your own understanding. Seek his will in all you do, and he will show you which path to take.", kjv: "Trust in the Lord with all thine heart; and lean not unto thine own understanding. In all thy ways acknowledge him, and he shall direct thy paths." },
+            { reference: "Psalm 23:1", nlt: "The Lord is my shepherd; I have all that I need.", kjv: "The Lord is my shepherd; I shall not want." },
+            { reference: "Romans 8:28", nlt: "And we know that God causes everything to work together for the good of those who love God and are called according to his purpose for them.", kjv: "And we know that all things work together for good to them that love God, to them who are the called according to his purpose." },
+            { reference: "Isaiah 40:31", nlt: "But those who trust in the Lord will find new strength. They will soar high on wings like eagles. They will run and not grow weary. They will walk and not faint.", kjv: "But they that wait upon the Lord shall renew their strength; they shall mount up with wings as eagles; they shall run, and not be weary; and they shall walk, and not faint." },
+            { reference: "Matthew 11:28", nlt: "Then Jesus said, Come to me, all of you who are weary and carry heavy burdens, and I will give you rest.", kjv: "Come unto me, all ye that labour and are heavy laden, and I will give you rest." },
+            { reference: "Joshua 1:9", nlt: "This is my command—be strong and courageous! Do not be afraid or discouraged. For the Lord your God is with you wherever you go.", kjv: "Have not I commanded thee? Be strong and of a good courage; be not afraid, neither be thou dismayed: for the Lord thy God is with thee whithersoever thou goest." },
+            { reference: "Psalm 46:1", nlt: "God is our refuge and strength, always ready to help in times of trouble.", kjv: "God is our refuge and strength, a very present help in trouble." }
+        ];
+
+        let gameState = 'ready';
+        let currentVerse = null;
+        let translation = 'nlt';
+        let userInput = '';
+        let startTime = null;
+        let timerInterval = null;
+        let elapsedTime = 0;
+
+        function setTranslation(t) {
+            translation = t;
+            document.querySelectorAll('.btn-translation').forEach((btn, i) => {
+                btn.classList.toggle('active', (t === 'nlt' && i === 0) || (t === 'kjv' && i === 1));
+            });
+            if (gameState === 'ready') {
+                updateReadyScreen();
+            }
+        }
+
+        function getRandomVerse() {
+            return bibleVerses[Math.floor(Math.random() * bibleVerses.length)];
+        }
+
+        function updateReadyScreen() {
+            currentVerse = getRandomVerse();
+            document.getElementById('readyRef').textContent = currentVerse.reference;
+            document.getElementById('readyText').textContent = currentVerse[translation];
+        }
+
+        function setState(state) {
+            gameState = state;
+            document.querySelectorAll('.screen-state').forEach(el => el.classList.remove('active'));
+            if (state === 'ready') {
+                document.getElementById('readyState').classList.add('active');
+                document.getElementById('startBtn').style.display = 'block';
+                document.getElementById('resetBtn').style.display = 'none';
+                document.getElementById('againBtn').style.display = 'none';
+                updateReadyScreen();
+            } else if (state === 'playing') {
+                document.getElementById('playingState').classList.add('active');
+                document.getElementById('startBtn').style.display = 'none';
+                document.getElementById('resetBtn').style.display = 'block';
+            } else if (state === 'finished') {
+                document.getElementById('finishedState').classList.add('active');
+                document.getElementById('resetBtn').style.display = 'none';
+                document.getElementById('againBtn').style.display = 'block';
+            }
+        }
+
+        function startGame() {
+            setState('playing');
+            userInput = '';
+            startTime = Date.now();
+            elapsedTime = 0;
+            document.getElementById('gameInput').value = '';
+            document.getElementById('gameInput').focus();
+            updateDisplay();
+            timerInterval = setInterval(updateDisplay, 100);
+        }
+
+        function resetGame() {
+            if (timerInterval) clearInterval(timerInterval);
+            setState('ready');
+        }
+
+        function updateDisplay() {
+            const input = document.getElementById('gameInput');
+            userInput = input.value;
+            const currentText = currentVerse[translation];
+
+            // Time
+            elapsedTime = (Date.now() - startTime) / 1000;
+            document.getElementById('timeDisplay').textContent = elapsedTime.toFixed(1);
+
+            // Calculate stats
+            let correctCount = 0;
+            for (let i = 0; i < userInput.length; i++) {
+                if (userInput[i] === currentText[i]) correctCount++;
+            }
+
+            // WPM (correct words per minute)
+            const wpm = elapsedTime > 0 ? Math.round((correctCount / 5) / (elapsedTime / 60)) : 0;
+            document.getElementById('wpmDisplay').textContent = wpm;
+
+            // Accuracy
+            const accuracy = userInput.length > 0 ? Math.round((correctCount / userInput.length) * 100) : 100;
+            document.getElementById('accuracyDisplay').textContent = accuracy + '%';
+
+            // Progress
+            const progress = currentText.length > 0 ? (userInput.length / currentText.length) * 100 : 0;
+            document.getElementById('progressBar').style.width = Math.min(progress, 100) + '%';
+
+            // Display verse with highlighting
+            let html = '';
+            for (let i = 0; i < currentText.length; i++) {
+                let cls = 'char-pending';
+                if (i < userInput.length) {
+                    cls = userInput[i] === currentText[i] ? 'char-correct' : 'char-incorrect';
+                } else if (i === userInput.length) {
+                    cls = 'char-current';
+                }
+                html += '<span class="' + cls + '">' + currentText[i] + '</span>';
+            }
+            document.getElementById('verseDisplay').innerHTML = html;
+
+            // Check completion
+            if (userInput === currentText && userInput.length > 0) {
+                finishRace(wpm, accuracy, correctCount);
+            }
+        }
+
+        function finishRace(wpm, accuracy, errors) {
+            clearInterval(timerInterval);
+            setState('finished');
+            document.getElementById('finishRef').textContent = currentVerse.reference;
+            document.getElementById('finalWpm').textContent = wpm;
+            document.getElementById('finalAccuracy').textContent = accuracy + '%';
+            document.getElementById('finalTime').textContent = elapsedTime.toFixed(2) + 's';
+            document.getElementById('finalErrors').textContent = (currentVerse[translation].length - errors);
+
+            // Confetti
+            if (window.confetti) confetti({ particleCount: 100, spread: 100, origin: { y: 0.6 } });
+        }
+
+        updateReadyScreen();
+    </script>
+</body>
+</html>
